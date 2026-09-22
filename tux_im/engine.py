@@ -15,7 +15,7 @@ from tux_im.input.base import Candidate, InputMode
 from tux_im.input.emoji import EmojiMode
 from tux_im.input.google_pinyin_mode import GooglePinyinMode
 from tux_im.input.latin import LatinMode
-from tux_im.input.pinyin import PinyinMode
+from tux_im.input.pinyin import _ASCII_TO_CHINESE, _KEYVAL_NAME_TO_ASCII, PinyinMode
 from tux_im.input.wbpy import WbpyMode
 from tux_im.input.wubi import WubiMode
 
@@ -521,6 +521,39 @@ class TuxEngine(IBus.Engine):  # type: ignore[misc]
         # 4. Hand the key to the active input mode.
         result = self._active_mode.feed_key(keyval, state)
         if result is None:
+            # Engine-level punctuation fallback.
+            #
+            # If the active mode returned None (pass-through) but the key is
+            # a known punctuation keysym that we have a full_shape mapping
+            # for, commit the Chinese punctuation directly.  This guarantees
+            # the Rime-style full_shape behaviour even when the active mode
+            # itself has no punctuation handling (e.g. bare wubi/wbpy with
+            # an empty buffer, or any mode that does not match the
+            # punctuation branch).
+            key = IBus.keyval_name(keyval)
+            if key is not None:
+                ascii_ch = _KEYVAL_NAME_TO_ASCII.get(key, "")
+                chinese = _ASCII_TO_CHINESE.get(ascii_ch)
+                if chinese is not None:
+                    log.debug(
+                        "HANDLE branch=engine-punct-fallback key=%s "
+                        "ascii_ch=%r -> %r",
+                        keyname, ascii_ch, chinese,
+                    )
+                    # First commit any pending composition (mirrors what
+                    # PinyinMode/WbpyMode do inside their own branch).
+                    if getattr(self._active_mode, "buffer", ""):
+                        committed = self._active_mode.commit() or ""
+                        if committed:
+                            self.commit_text(
+                                IBus.Text.new_from_string(committed)
+                            )
+                        self._active_mode.reset()
+                        self.commit_text(IBus.Text.new_from_string(chinese))
+                    else:
+                        self.commit_text(IBus.Text.new_from_string(chinese))
+                    self._refresh_preedit()
+                    return True
             log.debug("HANDLE branch=mode-returned-None key=%s -> False", keyname)
             return False
 

@@ -481,6 +481,12 @@ def test_page_candidates_no_candidates_returns_false() -> None:
     eng._chinese_mode = True
     eng._active_mode = PinyinMode(Trie(), _FakeConfig())
     engine_mod._config = _FakeConfig()
+    # Stub the global shortcut manager so handle() returns False (no
+    # shortcut match) without touching GObject/IBus internals.
+    class _NoOpMgr:
+        def handle(self, _eng, _kv, _st):
+            return False
+    engine_mod._shortcuts = _NoOpMgr()  # type: ignore[assignment]
 
     # No candidates (empty buffer, no trie entries).
     assert eng._active_mode.candidates() == []
@@ -491,3 +497,57 @@ def test_page_candidates_no_candidates_returns_false() -> None:
     assert eng.page_candidates(1) is False, (
         "page_candidates(1) must return False when no candidates"
     )
+
+
+def test_engine_punctuation_fallback_when_mode_returns_none() -> None:
+    """When the active mode returns None (pass-through) but the key is a
+    known punctuation keysym, the engine itself must commit the Chinese
+    punctuation.  This is the engine-level safety net that guarantees
+    Rime-style full_shape behaviour even if a future mode forgets to
+    handle punctuation, or if the user is in a mode whose buffer makes
+    the punctuation branch unreachable.
+    """
+    import tux_im.engine as engine_mod
+
+    eng = engine_mod.TuxEngine.__new__(engine_mod.TuxEngine)
+    eng._initialized = True
+    eng._chinese_mode = True
+    eng._active_mode = PinyinMode(Trie(), _FakeConfig())
+    engine_mod._config = _FakeConfig()
+    # Stub the global shortcut manager so handle() returns False (no
+    # shortcut match) without touching GObject/IBus internals.
+    class _NoOpMgr:
+        def handle(self, _eng, _kv, _st):
+            return False
+    engine_mod._shortcuts = _NoOpMgr()  # type: ignore[assignment]
+
+    # Monkey-patch commit_text to capture what gets sent.
+    committed: list[str] = []
+    eng.commit_text = lambda text: committed.append(text.text)  # type: ignore[method-assign]
+    eng._refresh_preedit = lambda: None  # type: ignore[method-assign]
+
+    # Patch the mode's feed_key to return None (simulate a mode that
+    # ignores punctuation).
+    orig_feed_key = eng._active_mode.feed_key
+    eng._active_mode.feed_key = lambda _kv, _st: None  # type: ignore[method-assign]
+
+    # backslash (kv=92) -- engine fallback should commit "、".
+    assert eng._handle_key(92, 0) is True
+    assert committed == ["、"], f"expected ['、'], got {committed}"
+
+    # slash (kv=47) -> "／".
+    committed.clear()
+    assert eng._handle_key(47, 0) is True
+    assert committed == ["／"], f"expected ['／'], got {committed}"
+
+    # Period (kv=46) -> "。" (fullwidth).
+    committed.clear()
+    assert eng._handle_key(46, 0) is True
+    assert committed == ["。"], f"expected ['。'], got {committed}"
+
+    # Unknown keysym still returns False (real pass-through).
+    eng._active_mode.feed_key = orig_feed_key  # type: ignore[method-assign]
+    committed.clear()
+    # Use a keyval that has no ASCII mapping (e.g. F1 = 65470).
+    assert eng._handle_key(65470, 0) is False
+    assert committed == []
