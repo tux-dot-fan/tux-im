@@ -1,5 +1,5 @@
 %global version 0.1.0
-%global release 17
+%global release 21
 
 Name:           tux-im
 Version:        %{version}
@@ -87,5 +87,15 @@ install -m 0644 data/*.yaml %{buildroot}%{_datadir}/tux-im/
 %{_datadir}/tux-im/
 
 %changelog
+* Wed Sep 22 2026 TUX IM contributors <tux-im@example.com> - 0.1.0-21
+- Bump release to 21 so RPM/dpkg version strings match the v0.1.0-21
+  git tag.  Previous builds shipped as 0.1.0-17 because nobody bumped
+  this file alongside the debian/changelog header.
+- Adopt Rime-style full_shape punctuation table (30 ASCII keys map to
+  their fullwidth Chinese equivalents, mirroring rime-prelude's
+  punctuation.yaml).  Includes Rime-style paging_with_minus_equal
+  conditional paging so `-`/`=` only flip pages when a candidate
+  menu is visible.
+
 * Sat Aug 29 2026 TUX IM contributors <tux-im@example.com> - 0.1.0-17
 - Initial RPM packaging (mirrors Debian package).
