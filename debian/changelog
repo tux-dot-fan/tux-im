@@ -1,5 +1,4 @@
-tux-im (0.1.0-21) UNRELEASED; urgency=medium
-
+tux-im (0.1.0-22) UNRELEASED; urgency=medium
   * fix(release): bump deb package version so apt can upgrade past
     the original 0.1.0-17 baseline.  All previous tags (v0.1.0-18
     through v0.1.0-20) shipped as tux-im_0.1.0-17_all.deb because
@@ -286,3 +285,12 @@ tux-im (0.1.0-1) resolute; urgency=medium
   * Initial release.
 
  -- TUX IM contributors <tux-im@example.com>  Fri, 19 Jun 2026 12:00:00 +0000
+
+  * fix(engine): punctuation fallback when active mode returns None.
+    The engine now commits Chinese fullshape punctuation itself when
+    the active mode returns None for a known punctuation keysym,
+    guaranteeing backslash -> dunhao, slash -> fullwidth slash, etc.
+    even in modes that don't handle punct in their own branch.
+    Regression test added in tests/test_engine_flow.py.
+
+ -- TUX IM contributors <tux-im@example.com>  Tue, 22 Sep 2026 19:55:00 +0000

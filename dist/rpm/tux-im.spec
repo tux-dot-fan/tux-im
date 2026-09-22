@@ -1,5 +1,5 @@
 %global version 0.1.0
-%global release 21
+%global release 22
 
 Name:           tux-im
 Version:        %{version}
@@ -87,6 +87,10 @@ install -m 0644 data/*.yaml %{buildroot}%{_datadir}/tux-im/
 %{_datadir}/tux-im/
 
 %changelog
+* Tue Sep 22 2026 TUX IM contributors <tux-im@example.com> - 0.1.0-22
+- fix(engine): punctuation fallback when active mode returns None.
+  Engine commits Chinese fullshape punctuation itself for known
+  punctuation keysyms, guaranteeing backslash -> dunhao.
 * Wed Sep 22 2026 TUX IM contributors <tux-im@example.com> - 0.1.0-21
 - Bump release to 21 so RPM/dpkg version strings match the v0.1.0-21
   git tag.  Previous builds shipped as 0.1.0-17 because nobody bumped
