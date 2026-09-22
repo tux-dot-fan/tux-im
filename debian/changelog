@@ -1,4 +1,31 @@
-tux-im (0.1.0-17) UNRELEASED; urgency=medium
+tux-im (0.1.0-21) UNRELEASED; urgency=medium
+
+  * fix(release): bump deb package version so apt can upgrade past
+    the original 0.1.0-17 baseline.  All previous tags (v0.1.0-18
+    through v0.1.0-20) shipped as tux-im_0.1.0-17_all.deb because
+    nobody bumped debian/changelog -- so dpkg considered the new
+    builds equivalent to what was installed and refused to upgrade.
+    This release finally pins the deb version to the git tag.
+
+  * feat(input): Rime-style full_shape punctuation table -- 30 ASCII
+    keys (`.` `,` `;` `:` `?` `!` `<` `>` `(` `)` `[` `]` `{` `}` `-`
+    `_` `+` `=` `'` `"` `/` `\` `|` `` ` `` `~` `@` `#` `$` `%` `^` `&`
+    `*`) now map to their Rime fullshape Chinese equivalents.
+    Mirrors rime-prelude/punctuation.yaml so tux-im feels like a
+    familiar Rime/FCITX5 setup.
+
+  * feat(input): Rime paging_with_minus_equal conditional paging.
+    `minus` (`-`) and `equal` (`=`) only consume page keys when a
+    candidate menu is showing; with no candidates they fall through
+    to the punctuation path and emit `－` / `＝`.  `plus` (`+`) is
+    NEVER a page key -- it always emits `＋` (matches librime's
+    `when: has_menu` clause semantics).
+
+  * fix(input): page_up / page_down defaults drop the `plus` key
+    per Rime convention.  `bracketleft` and `bracketright` still
+    work for paging.
+
+tux-im (0.1.0-20) UNRELEASED; urgency=medium
 
   * feat(input): LatinMode passthrough contract — full_sentence() now
     declares its protocol return type (str | None) instead of None,

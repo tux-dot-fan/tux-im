@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "tux-im"
-version = "0.1.0"
+version = "0.1.0.post21"
 description = "TUX IM — IBus input method engine for Pinyin, Wubi, Wbpy, and ASR"
 readme = "README.md"
 requires-python = ">=3.12"
