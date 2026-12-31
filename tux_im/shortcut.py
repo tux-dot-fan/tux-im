@@ -15,12 +15,43 @@ from tux_im.config.config import Config
 
 log = logging.getLogger(__name__)
 
+#: Keysyms a US layout produces only with Shift held.  IBus reports both the
+#: shifted keysym and SHIFT_MASK, so bindings on these keys must treat Shift
+#: as implied rather than as a modifier the user has to spell out.
+_SHIFTED_KEYNAMES: frozenset[str] = frozenset({
+    "exclam",       # !
+    "quotedbl",     # "
+    "numbersign",   # #
+    "dollar",       # $
+    "percent",      # %
+    "asciicircum",  # ^
+    "ampersand",    # &
+    "asterisk",     # *
+    "parenleft",    # (
+    "parenright",   # )
+    "underscore",   # _
+    "plus",         # +
+    "braceleft",    # {
+    "braceright",   # }
+    "bar",          # |
+    "colon",        # :
+    "less",         # <
+    "greater",      # >
+    "question",     # ?
+    "asciitilde",   # ~
+})
+
 
 @dataclass
 class ParsedShortcut:
     modifiers: int  # IBus.ModifierType bitmask
     keyval: int
     alt_keyval: int = 0  # Optional second keyval (e.g. opposite-case letter)
+    # True for keysyms a US layout can only produce with Shift held (plus,
+    # exclam, underscore, ...).  IBus reports the shifted keysym *and* leaves
+    # SHIFT_MASK set in the state, so a binding written without an explicit
+    # `<Shift>` prefix has to ignore that bit or it never matches.
+    shift_implied: bool = False
 
     def matches(self, keyval: int, state: int) -> bool:
         # Mask out lock keys (CapsLock, NumLock).
@@ -31,6 +62,9 @@ class ParsedShortcut:
             | IBus.ModifierType.SUPER_MASK
             | IBus.ModifierType.HYPER_MASK
         )
+        if self.shift_implied:
+            # The Shift bit is already accounted for by the keysym itself.
+            relevant = relevant & ~IBus.ModifierType.SHIFT_MASK
         if self.modifiers != relevant:
             return False
         return keyval == self.keyval or (
@@ -99,7 +133,15 @@ def parse_shortcut(spec: str) -> ParsedShortcut:
         if swapped != 0:
             secondary = swapped
 
-    return ParsedShortcut(mods, primary, secondary)
+    # Keysyms that a US layout only produces with Shift held: the state always
+    # carries SHIFT_MASK, so the modifier list must not ask for it again.
+    shift_implied = keyname in _SHIFTED_KEYNAMES or (
+        len(keyname) == 1 and keyname.isupper()
+    )
+    if shift_implied:
+        mods &= ~IBus.ModifierType.SHIFT_MASK
+
+    return ParsedShortcut(mods, primary, secondary, shift_implied)
 
 
 class ShortcutManager:

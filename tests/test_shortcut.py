@@ -48,35 +48,79 @@ def test_page_up_default_includes_minus() -> None:
     """The default `page_up` binding includes `-` (Rime-style minus for
     paging up) so users can use the keyboard shortcut for navigating
     to the previous page of candidates.
-
-    Following Rime convention (`paging_with_minus_equal` in
-    rime-prelude/key_bindings.yaml), only `minus` is bound to page_up;
-    `plus` is NOT a page key because the Rime-style convention is to
-    let `plus` always emit its fullwidth Chinese equivalent `＋`.
     """
     section = ShortcutSection()
     assert "minus" in section.page_up
     assert "bracketleft" in section.page_up
 
 
-def test_page_down_default_includes_equal() -> None:
-    """The default `page_down` binding includes `=` (Rime-style equal
-    for paging down) but NOT `plus` -- `plus` is reserved for the
-    fullwidth Chinese mapping `＋`, per Rime convention.
+def test_page_down_default_includes_equal_and_plus() -> None:
+    """The default `page_down` binding covers both `=` and `+`.
+
+    `+` is Shift+`=` on a US layout.  It used to be left out on the theory
+    that `+` should always emit `＋`; in practice the page menu is only
+    consuming when candidates are showing (`page_candidates` falls through
+    otherwise), so binding `+` gives paging while a menu is open and still
+    emits `＋` when it is not.
     """
     section = ShortcutSection()
     assert "equal" in section.page_down
     assert "bracketright" in section.page_down
-    assert "plus" not in section.page_down
+    assert "plus" in section.page_down
+
+
+def test_shifted_keysym_matches_with_shift_in_state() -> None:
+    """A binding on a shifted keysym must match the SHIFT_MASK IBus sends.
+
+    `+` is only reachable with Shift held, so the event carries
+    ``SHIFT_MASK`` in ``state``.  The parsed shortcut has to ignore that bit
+    or the binding can never fire — which is exactly why `+` paging did
+    nothing for so long.
+    """
+    import gi
+    gi.require_version("IBus", "1.0")
+    from gi.repository import IBus
+
+    shift_mask = int(IBus.ModifierType.SHIFT_MASK)
+    kv = lambda n: int(IBus.keyval_from_name(n))  # noqa: E731
+
+    p = parse_shortcut("plus")
+    assert p.matches(kv("plus"), shift_mask), "plus must match with SHIFT held"
+    assert p.matches(kv("plus"), 0), "plus must also match without SHIFT"
+    assert not p.matches(kv("equal"), shift_mask), "equal is a different key"
+    assert not p.matches(kv("minus"), 0)
+
+    # Unshifted keys are unaffected: `=` must not match when Shift is held
+    # (that keyval is `plus`, not `equal`).
+    e = parse_shortcut("equal")
+    assert e.matches(kv("equal"), 0)
+    assert not e.matches(kv("plus"), shift_mask)
+
+
+def test_explicit_shift_modifier_still_distinguishes() -> None:
+    """`<Shift>space` must keep requiring Shift — the fix must not make
+    every binding ignore the Shift bit."""
+    import gi
+    gi.require_version("IBus", "1.0")
+    from gi.repository import IBus
+
+    shift_mask = int(IBus.ModifierType.SHIFT_MASK)
+    space = int(IBus.keyval_from_name("space"))
+
+    p = parse_shortcut("<Shift>space")
+    assert p.matches(space, shift_mask)
+    assert not p.matches(space, 0)
+
+    commit = parse_shortcut("space")
+    assert commit.matches(space, 0)
+    assert not commit.matches(space, shift_mask)
 
 
 def test_shortcut_manager_routes_all_aliases_to_same_action() -> None:
     """ShortcutManager.rebuild binds every spec in a list to the same action.
 
-    Pressing `[` and `-` should both trigger `page_up`.  Pressing `]`
-    and `=` should both trigger `page_down`.  The manager dispatches by
-    key, not by handler; the handler itself is registered separately by
-    the engine, so we just assert the binding was created for each alias.
+    Pressing `[` and `-` should both trigger `page_up`.  Pressing `]`,
+    `=` and `+` should all trigger `page_down`.
     """
     import gi
     gi.require_version("IBus", "1.0")
@@ -97,9 +141,7 @@ def test_shortcut_manager_routes_all_aliases_to_same_action() -> None:
     # page_down
     assert "bracketright" in bound["page_down"]
     assert "equal" in bound["page_down"]
-    # plus is NOT a page key in the Rime convention
-    assert "plus" not in bound["page_up"]
-    assert "plus" not in bound["page_down"]
+    assert "plus" in bound["page_down"]
 
 
 def test_merge_wraps_single_string_into_list() -> None:

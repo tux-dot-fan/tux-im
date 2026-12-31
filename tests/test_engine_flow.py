@@ -551,3 +551,87 @@ def test_engine_punctuation_fallback_when_mode_returns_none() -> None:
     # Use a keyval that has no ASCII mapping (e.g. F1 = 65470).
     assert eng._handle_key(65470, 0) is False
     assert committed == []
+
+
+# ---------------------------------------------------------------------------
+# '+' as a page-down key (Shift-layer keysym)
+# ---------------------------------------------------------------------------
+
+
+def test_plus_pages_down_when_candidates_showing() -> None:
+    """Pressing '+' (Shift+=) must page the candidate menu, not commit '＋'.
+
+    `+` is a Shift-layer keysym: IBus delivers keyval=plus *with* SHIFT_MASK
+    in the state.  A binding on `plus` could never match until the shortcut
+    matcher learned to ignore a Shift bit the keysym already carries — the
+    reason '+' paging did nothing for so long.
+
+    Only when a candidate menu is showing: with an empty buffer `+` still
+    commits its fullwidth form, which is the behaviour the Rime convention
+    asked for in the first place (`page_candidates` returns False, so the key
+    falls through to the mode).
+    """
+    import gi
+
+    gi.require_version("IBus", "1.0")
+    from gi.repository import IBus
+
+    import tux_im.engine as engine_mod
+    from tux_im.config.config import ShortcutSection
+    from tux_im.shortcut import ShortcutManager
+
+    shift_mask = int(IBus.ModifierType.SHIFT_MASK)
+    kv = lambda n: int(IBus.keyval_from_name(n))  # noqa: E731
+
+    class _CfgWithShortcuts(_FakeConfig):
+        shortcuts = ShortcutSection()
+
+    trie = Trie()
+    for i in range(25):
+        trie.insert("ni3", f"字{i}", 100 - i)
+
+    eng = engine_mod.TuxEngine.__new__(engine_mod.TuxEngine)
+    eng._initialized = True
+    eng._chinese_mode = True
+    eng._page_index = 0
+    eng._active_mode = PinyinMode(trie, _CfgWithShortcuts())
+    engine_mod._config = _CfgWithShortcuts()
+    mgr = ShortcutManager(_CfgWithShortcuts())
+    mgr.register("page_up", lambda *_a: eng.page_candidates(-1))
+    mgr.register("page_down", lambda *_a: eng.page_candidates(1))
+    engine_mod._shortcuts = mgr
+
+    committed: list[str] = []
+    eng.commit_text = lambda text: committed.append(text.get_text())  # type: ignore[method-assign]
+    eng._refresh_preedit = lambda: None  # type: ignore[method-assign]
+    eng.hide_preedit_text = lambda: None  # type: ignore[method-assign]
+    eng.hide_auxiliary_text = lambda: None  # type: ignore[method-assign]
+    eng.hide_lookup_table = lambda: None  # type: ignore[method-assign]
+
+    # Type 'ni' so a candidate menu is showing.
+    eng._handle_key(kv("n"), 0)
+    eng._handle_key(kv("i"), 0)
+    assert eng._active_mode.buffer == "ni"
+    first_page = [c.text for c in eng._active_mode.candidates(9)]
+    assert len(first_page) > 0
+
+    # Press '+'.  Handled, nothing committed, the menu moved to page 2.
+    assert eng._handle_key(kv("plus"), shift_mask) is True
+    assert committed == [], f"'+' must not commit while paging, got {committed}"
+    assert eng._active_mode.buffer == "ni", "paging must not clear the buffer"
+    second_page = [c.text for c in eng._active_mode.candidates(9)]
+    assert second_page != first_page, "'+' did not advance the candidate page"
+
+    # '=' (page_down, unshifted) still works too.
+    assert eng._handle_key(kv("equal"), 0) is True
+    assert committed == []
+
+    # '-' / '[' page back up.
+    assert eng._handle_key(kv("minus"), 0) is True
+    assert eng._handle_key(kv("bracketleft"), 0) is True
+    assert committed == []
+
+    # With no buffer / no candidates, '+' falls through and emits '＋'.
+    eng._active_mode.reset()
+    assert eng._handle_key(kv("plus"), shift_mask) is True
+    assert committed == ["＋"], f"expected ['＋'] with no candidates, got {committed}"
