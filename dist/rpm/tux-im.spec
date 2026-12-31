@@ -1,5 +1,5 @@
 %global version 0.1.0
-%global release 23
+%global release 24
 
 Name:           tux-im
 Version:        %{version}
@@ -87,6 +87,13 @@ install -m 0644 data/*.yaml %{buildroot}%{_datadir}/tux-im/
 %{_datadir}/tux-im/
 
 %changelog
+* Thu Dec 31 2026 TUX IM contributors <tux-im@example.com> - 0.1.0-24
+- fix(shortcut): '+' now pages the candidate menu instead of committing
+  '＋'.  Shift-layer keysyms (plus, underscore, exclam, braceleft, ...)
+  could never match because IBus sends both the shifted keysym and
+  SHIFT_MASK; ParsedShortcut gains shift_implied so matches() ignores the
+  Shift bit the keysym already carries.  Default page_down regains "plus".
+  With no candidate menu showing, '+' still emits '＋'.
 * Wed Dec 31 2026 TUX IM contributors <tux-im@example.com> - 0.1.0-23
 - feat(ipc): session D-Bus service for tux-asr integration (protocol v1).
   New tux_im/ipc/dbusservice.py exports org.tuxdotfan.TuxIm.v1:

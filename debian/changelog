@@ -1,3 +1,19 @@
+tux-im (0.1.0-24) UNRELEASED; urgency=medium
+
+  * fix(shortcut): '+' now pages the candidate menu instead of committing
+    '＋'.  Two causes: (1) Shift-layer keysyms could never match — '+',
+    '_', '!', '{' etc. only exist with Shift held, so IBus delivers both
+    the shifted keysym and SHIFT_MASK, while parse_shortcut produced
+    modifiers=0 and matches() rejected the event.  ParsedShortcut gains
+    `shift_implied`, set for those keysyms, and matches() ignores the
+    Shift bit it already carries (explicit <Shift> in a spec still works);
+    (2) the default `page_down` had dropped "plus", so even a working
+    matcher had nothing to fire.  Conditional paging keeps the Rime
+    intent: with no candidate menu showing, page_candidates() returns
+    False and '+' still emits '＋'.
+
+ -- TUX IM contributors <tux-im@example.com>  Thu, 31 Dec 2026 21:30:00 +0000
+
 tux-im (0.1.0-23) UNRELEASED; urgency=medium
 
   * feat(ipc): session D-Bus service for tux-asr integration (protocol v1).
