@@ -58,6 +58,41 @@ sudo apt install ../tux-im_*_all.deb
 - [Configuration](docs/CONFIGURATION.md)
 - [Development](docs/DEVELOPMENT.md)
 
+## Integration with tux-asr (D-Bus)
+
+tux-im can commit text on behalf of [tux-asr](https://github.com/tux-im/tux-asr),
+so recognized speech lands in the focused input box directly through the IME
+instead of a simulated clipboard paste. The contract is the versioned session
+D-Bus interface described in *tux-asr × tux-im integration protocol v1*.
+
+| | |
+|---|---|
+| Bus | session |
+| Name | `org.tuxdotfan.TuxIm` |
+| Object | `/org/tuxdotfan/TuxIm` |
+| Interface | `org.tuxdotfan.TuxIm.v1` |
+| Methods | `GetStatus() -> a{sv}`, `CommitText(s) -> b` |
+
+```bash
+gdbus call --session --dest org.tuxdotfan.TuxIm \
+  --object-path /org/tuxdotfan/TuxIm \
+  --method org.tuxdotfan.TuxIm.v1.GetStatus
+
+gdbus call --session --dest org.tuxdotfan.TuxIm \
+  --object-path /org/tuxdotfan/TuxIm \
+  --method org.tuxdotfan.TuxIm.v1.CommitText "你好"
+```
+
+The service is inert unless something calls it, and it never blocks or
+restarts the engine: if the bus name is taken, or a call fails, typing carries
+on unchanged and tux-asr falls back to its own injection path. `CommitText`
+returns `false` (rather than a D-Bus error) whenever the engine is disabled,
+unfocused, has no client, or receives an empty string.
+
+`GetStatus` returns `api_version`, `enabled`, `has_focus`, `engine`, and
+`capabilities`. Clients must ignore unknown fields and treat a missing or
+lower `api_version` as "unavailable".
+
 ## License
 
 GPL-3.0-or-later

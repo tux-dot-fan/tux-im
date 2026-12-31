@@ -55,6 +55,7 @@ packages = [
     "tux_im.asr",
     "tux_im.ui",
     "tux_im.config",
+    "tux_im.ipc",
 ]
 include-package-data = true
 

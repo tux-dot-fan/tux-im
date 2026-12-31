@@ -129,6 +129,22 @@ def main() -> int:
     if result != 1:  # DBUS_REQUEST_NAME_REPLY_PRIMARY_OWNER
         log.warning("Failed to acquire bus name (result=%s). The engine may not be reachable.", result)
 
+    # ---- tux-asr integration: session D-Bus v1 service ------------------
+    # Offers org.tuxdotfan.TuxIm.v1 (GetStatus / CommitText) so tux-asr can
+    # commit recognised text through this engine instead of simulating a
+    # paste.  Entirely optional: if it cannot start, typing still works and
+    # tux-asr falls back to its own injection path.
+    try:
+        from tux_im.ipc.dbusservice import DbusService, TuxImService
+
+        ipc_service = TuxImService()
+        dbus_service = DbusService(ipc_service)
+        dbus_service.start()
+        engine_module._ipc_service = ipc_service
+        log.info("tux-asr IPC service started (org.tuxdotfan.TuxIm.v1)")
+    except Exception:
+        log.exception("Could not start the tux-asr IPC D-Bus service (continuing without it)")
+
     # Quitting the main loop via signal.
     #
     # IMPORTANT: IBus.main() runs a GLib MainLoop which intercepts UNIX

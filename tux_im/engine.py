@@ -22,6 +22,7 @@ from tux_im.input.wubi import WubiMode
 if TYPE_CHECKING:
     from tux_im.config.config import Config
     from tux_im.input.lexicon import Lexicon
+    from tux_im.ipc.dbusservice import TuxImService
     from tux_im.shortcut import ShortcutManager
 
 log = logging.getLogger(__name__)
@@ -29,6 +30,10 @@ log = logging.getLogger(__name__)
 _config: Config | None = None
 _lexicon: Lexicon | None = None
 _shortcuts: ShortcutManager | None = None
+#: D-Bus IPC service (tux-asr integration v1).  ``None`` when the process
+#: runs without one (tests, or a startup that failed to own the bus name) —
+#: every call site below tolerates that.
+_ipc_service: TuxImService | None = None
 
 ENGINES_BY_MODE: dict[str, type] = {
     "pinyin": PinyinMode,
@@ -36,6 +41,43 @@ ENGINES_BY_MODE: dict[str, type] = {
     "wbpy": WbpyMode,  # 86 wubi + google pinyin
     "google": GooglePinyinMode,
 }
+
+
+# ---- D-Bus IPC hooks (tux-asr integration v1) ----------------------------
+# Each helper is a no-op when no IPC service is running and swallows every
+# exception: a broken IPC layer must never disturb typing.  The engine
+# installs itself as the service's commit client so CommitText goes through
+# the same IBus input context that ordinary typing uses.
+
+
+def _notify_ipc_enabled(engine: TuxEngine) -> None:
+    """``do_enable``: publish "enabled" and register *engine* as the client."""
+    if _ipc_service is None:
+        return
+    try:
+        _ipc_service.enable(engine)
+    except Exception:
+        log.exception("ipc: enable notification failed")
+
+
+def _notify_ipc_disabled() -> None:
+    """``do_disable``: drop the client and clear focus."""
+    if _ipc_service is None:
+        return
+    try:
+        _ipc_service.disable()
+    except Exception:
+        log.exception("ipc: disable notification failed")
+
+
+def _notify_ipc_focus(has_focus: bool) -> None:
+    """``do_focus_in`` / ``do_focus_out``: reflect focus changes."""
+    if _ipc_service is None:
+        return
+    try:
+        _ipc_service.set_focus(has_focus)
+    except Exception:
+        log.exception("ipc: focus notification failed")
 
 
 # Property key GNOME Shell's IBus indicator watches for the language badge.
@@ -268,6 +310,7 @@ class TuxEngine(IBus.Engine):  # type: ignore[misc]
         log.debug("focus_in: done")
         # Mark the current mode as checked in the property list.
         self._update_mode_prop_check()
+        _notify_ipc_focus(True)
 
     def do_focus_out(self) -> None:
         try:
@@ -277,6 +320,7 @@ class TuxEngine(IBus.Engine):  # type: ignore[misc]
 
     def _do_focus_out_impl(self) -> None:
         log.debug("focus_out")
+        _notify_ipc_focus(False)
         self._commit_and_reset()
 
     def do_reset(self) -> None:
@@ -303,6 +347,7 @@ class TuxEngine(IBus.Engine):  # type: ignore[misc]
         _shortcuts.reset()  # type: ignore[union-attr]
         self._register_shortcut_handlers()
         log.debug("enable: shortcut handlers registered")
+        _notify_ipc_enabled(self)
 
     def _register_shortcut_handlers(self) -> None:
         """Register every engine shortcut handler with the global ShortcutManager.
@@ -345,6 +390,7 @@ class TuxEngine(IBus.Engine):  # type: ignore[misc]
         # while still active (ibus may call disable before destroy).
         _shortcuts.reset()  # type: ignore[union-attr]
         self._initialized = False
+        _notify_ipc_disabled()
 
     def do_property_activate(
         self, prop_name: str, prop_state: int
