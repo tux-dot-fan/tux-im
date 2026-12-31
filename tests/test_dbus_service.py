@@ -229,6 +229,66 @@ def test_enable_is_idempotent() -> None:
     assert second.committed == ["hi"]
 
 
+def test_engine_hooks_drive_the_service() -> None:
+    """The real IBus hooks must reach the service.
+
+    do_enable / do_focus_in / do_focus_out / do_disable are what IBus calls;
+    if any of them forgets to notify the service, GetStatus goes stale and
+    tux-asr gets a wrong answer about whether a commit can land.
+    """
+    import tux_im.engine as engine_mod
+
+    service = TuxImService()
+    engine_mod._ipc_service = service
+
+    class _StubShortcuts:
+        def reset(self) -> None:
+            pass
+
+        def register(self, _name: str, _handler: object) -> None:
+            pass
+
+    eng = engine_mod.TuxEngine.__new__(engine_mod.TuxEngine)
+    eng._initialized = True
+    eng._chinese_mode = True
+    eng._mode_props = {}
+    # Stub the IBus-facing pieces so only the hook wiring is under test.
+    eng._lazy_init = lambda: None  # type: ignore[method-assign]
+    eng._register_shortcut_handlers = lambda: None  # type: ignore[method-assign]
+    eng._build_prop_list = lambda: None  # type: ignore[method-assign]
+    eng.register_properties = lambda *_a, **_k: None  # type: ignore[method-assign]
+    eng._update_mode_prop_check = lambda: None  # type: ignore[method-assign]
+    eng._commit_and_reset = lambda: None  # type: ignore[method-assign]
+    engine_mod._shortcuts = _StubShortcuts()  # type: ignore[assignment]
+
+    try:
+        eng.do_enable()
+        assert service.get_status()["enabled"] is True
+
+        eng.do_focus_in()
+        assert service.get_status()["has_focus"] is True
+
+        eng.do_focus_out()
+        assert service.get_status()["has_focus"] is False
+
+        eng.do_disable()
+        status = service.get_status()
+        assert status["enabled"] is False
+        assert status["has_focus"] is False
+    finally:
+        engine_mod._ipc_service = None
+
+
+def test_engine_hooks_tolerate_absent_ipc_service() -> None:
+    """No IPC service (tests, or a failed startup) must not break the hooks."""
+    import tux_im.engine as engine_mod
+
+    assert engine_mod._ipc_service is None
+    # The notifiers are no-ops rather than raising AttributeError.
+    engine_mod._notify_ipc_disabled()
+    engine_mod._notify_ipc_focus(True)
+
+
 # ---------------------------------------------------------------------------
 # DbusService — the export plumbing
 # ---------------------------------------------------------------------------
