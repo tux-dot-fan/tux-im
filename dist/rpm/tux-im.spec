@@ -1,5 +1,5 @@
 %global version 0.1.0
-%global release 22
+%global release 23
 
 Name:           tux-im
 Version:        %{version}
@@ -87,6 +87,13 @@ install -m 0644 data/*.yaml %{buildroot}%{_datadir}/tux-im/
 %{_datadir}/tux-im/
 
 %changelog
+* Wed Dec 31 2026 TUX IM contributors <tux-im@example.com> - 0.1.0-23
+- feat(ipc): session D-Bus service for tux-asr integration (protocol v1).
+  New tux_im/ipc/dbusservice.py exports org.tuxdotfan.TuxIm.v1:
+  GetStatus() -> a{sv} and CommitText(s) -> b, so recognized speech is
+  committed through the IME's own input context.
+- test(ipc): 19 tests covering the service state machine and the engine
+  hook wiring.
 * Tue Sep 22 2026 TUX IM contributors <tux-im@example.com> - 0.1.0-22
 - fix(engine): punctuation fallback when active mode returns None.
   Engine commits Chinese fullshape punctuation itself for known
