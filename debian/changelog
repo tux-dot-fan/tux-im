@@ -1,3 +1,27 @@
+tux-im (0.1.0-25) UNRELEASED; urgency=medium
+
+  * refactor(ipc)!: move public identifiers to the reverse-DNS namespace
+    fan.tux.* (protocol revision).  The tux-asr × tux-im integration protocol
+    now uses the project domain tux.fan inverted as fan.tux.<project>:
+
+        bus name    fan.tux.im      (was org.tuxdotfan.TuxIm)
+        object      /fan/tux/im     (was /org/tuxdotfan/TuxIm)
+        interface   fan.tux.im.v1   (was org.tuxdotfan.TuxIm.v1)
+
+    Shape of the v1 interface is unchanged (GetStatus() -> a{sv},
+    CommitText(s) -> b, api_version = 1).  tux-asr 1.6.0 probes only
+    fan.tux.im, so this is a hard rename, not a dual-name coexistence — the
+    old org.tuxdotfan.* names are dropped.
+
+  * feat(desktop): the desktop file is now setup/fan.tux.im.desktop
+    (was tux-im-setup.desktop), with StartupWMClass=fan.tux.im, and
+    tux-im-setup calls GLib.set_prgname("fan.tux.im") so the app ID,
+    D-Bus name, desktop file name and WM class all agree.
+
+  * docs: README links the protocol document and documents the namespace.
+
+ -- TUX IM contributors <tux-im@example.com>  Sat, 02 Jan 2027 16:40:00 +0000
+
 tux-im (0.1.0-24) UNRELEASED; urgency=medium
 
   * fix(shortcut): '+' now pages the candidate menu instead of committing

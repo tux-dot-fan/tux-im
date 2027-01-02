@@ -1,5 +1,5 @@
 %global version 0.1.0
-%global release 24
+%global release 25
 
 Name:           tux-im
 Version:        %{version}
@@ -87,6 +87,13 @@ install -m 0644 data/*.yaml %{buildroot}%{_datadir}/tux-im/
 %{_datadir}/tux-im/
 
 %changelog
+* Sat Jan 02 2027 TUX IM contributors <tux-im@example.com> - 0.1.0-25
+- refactor(ipc)!: public identifiers moved to the reverse-DNS namespace
+  fan.tux.*: bus name fan.tux.im, object /fan/tux/im, interface
+  fan.tux.im.v1 (was org.tuxdotfan.TuxIm and friends).  Interface shape
+  unchanged; tux-asr 1.6.0 probes only fan.tux.im.
+- feat(desktop): desktop file renamed to fan.tux.im.desktop with
+  StartupWMClass=fan.tux.im; tux-im-setup sets GLib prgname fan.tux.im.
 * Thu Dec 31 2026 TUX IM contributors <tux-im@example.com> - 0.1.0-24
 - fix(shortcut): '+' now pages the candidate menu instead of committing
   '＋'.  Shift-layer keysyms (plus, underscore, exclam, braceleft, ...)
