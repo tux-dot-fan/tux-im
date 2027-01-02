@@ -308,7 +308,7 @@ tux-im/
 │   └── dict_loader.py
 ├── setup/
 │   ├── ibus-engine-tux-im.in
-│   ├── tux-im-setup.desktop
+│   ├── fan.tux.im.desktop
 │   └── 50-ibus-tux-im.rules
 └── tests/
     ├── test_pinyin.py

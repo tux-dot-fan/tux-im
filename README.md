@@ -60,27 +60,31 @@ sudo apt install ../tux-im_*_all.deb
 
 ## Integration with tux-asr (D-Bus)
 
-tux-im can commit text on behalf of [tux-asr](https://github.com/tux-im/tux-asr),
+tux-im can commit text on behalf of [tux-asr](https://github.com/tux-dot-fan/tux-asr),
 so recognized speech lands in the focused input box directly through the IME
 instead of a simulated clipboard paste. The contract is the versioned session
-D-Bus interface described in *tux-asr × tux-im integration protocol v1*.
+D-Bus interface *tux-asr × tux-im integration protocol v1*
+([docs](https://github.com/tux-dot-fan/tux-asr/blob/main/docs/tux-im-protocol-v1.md)).
+
+All public identifiers use the reverse-DNS namespace `fan.tux.*`: tux-im is
+`fan.tux.im` (D-Bus name, application ID, `fan.tux.im.desktop`).
 
 | | |
 |---|---|
 | Bus | session |
-| Name | `org.tuxdotfan.TuxIm` |
-| Object | `/org/tuxdotfan/TuxIm` |
-| Interface | `org.tuxdotfan.TuxIm.v1` |
+| Name | `fan.tux.im` |
+| Object | `/fan/tux/im` |
+| Interface | `fan.tux.im.v1` |
 | Methods | `GetStatus() -> a{sv}`, `CommitText(s) -> b` |
 
 ```bash
-gdbus call --session --dest org.tuxdotfan.TuxIm \
-  --object-path /org/tuxdotfan/TuxIm \
-  --method org.tuxdotfan.TuxIm.v1.GetStatus
+gdbus call --session --dest fan.tux.im \
+  --object-path /fan/tux/im \
+  --method fan.tux.im.v1.GetStatus
 
-gdbus call --session --dest org.tuxdotfan.TuxIm \
-  --object-path /org/tuxdotfan/TuxIm \
-  --method org.tuxdotfan.TuxIm.v1.CommitText "你好"
+gdbus call --session --dest fan.tux.im \
+  --object-path /fan/tux/im \
+  --method fan.tux.im.v1.CommitText "你好"
 ```
 
 The service is inert unless something calls it, and it never blocks or

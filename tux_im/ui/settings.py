@@ -8,7 +8,7 @@ import sys
 import gi
 
 gi.require_version("Gtk", "3.0")
-from gi.repository import Gtk
+from gi.repository import GLib, Gtk
 
 from tux_im.config.config import Config
 
@@ -237,6 +237,11 @@ def _humanize(action: str) -> str:
 
 def main() -> int:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
+    # Application ID fan.tux.im (reverse-DNS namespace, see the tux-asr
+    # integration protocol): keep it in sync with the desktop file name and
+    # its StartupWMClass so GNOME groups the window with the launcher icon.
+    GLib.set_prgname("fan.tux.im")
+    GLib.set_application_name("TUX IM Settings")
     config = Config.load()
     SettingsWindow(config).show_all()
     Gtk.main()

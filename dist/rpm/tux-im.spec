@@ -67,8 +67,8 @@ install -D -m 0644 setup/com.github.tux-im.TuxIM.xml \
     %{buildroot}%{_datadir}/ibus/component/com.github.tux-im.TuxIM.xml
 install -D -m 0644 setup/com.github.tux-im.TuxIM.service \
     %{buildroot}%{_datadir}/dbus-1/services/com.github.tux-im.TuxIM.service
-install -D -m 0644 setup/tux-im-setup.desktop \
-    %{buildroot}%{_datadir}/applications/tux-im-setup.desktop
+install -D -m 0644 setup/fan.tux.im.desktop \
+    %{buildroot}%{_datadir}/applications/fan.tux.im.desktop
 
 # Bundled dictionary data — installed under /usr/share/tux-im
 install -d %{buildroot}%{_datadir}/tux-im
@@ -83,7 +83,7 @@ install -m 0644 data/*.yaml %{buildroot}%{_datadir}/tux-im/
 %{python3_sitelib}/tux_im-*.dist-info/
 %{_datadir}/ibus/component/com.github.tux-im.TuxIM.xml
 %{_datadir}/dbus-1/services/com.github.tux-im.TuxIM.service
-%{_datadir}/applications/tux-im-setup.desktop
+%{_datadir}/applications/fan.tux.im.desktop
 %{_datadir}/tux-im/
 
 %changelog

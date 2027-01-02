@@ -47,7 +47,7 @@ dpkg-buildpackage -us -uc -b # → ../tux-im_*.deb
 - `tux_im/asr/` — ASR client, audio capture, GTK overlay window
 - `tux_im/config/` — TOML config loader, `FileMonitor` for hot-reload
 - `tux_im/ipc/` — session D-Bus service for tux-asr integration
-  (`org.tuxdotfan.TuxIm.v1`: `GetStatus`, `CommitText`); state is driven by the
+  (`fan.tux.im.v1`: `GetStatus`, `CommitText`); state is driven by the
   `do_enable` / `do_disable` / `do_focus_in` / `do_focus_out` hooks
 
 Config: `~/.config/tux-im/config.toml` (hot-reloaded on change via `Gio.FileMonitor`)

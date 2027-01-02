@@ -95,6 +95,6 @@ After install:
 /usr/libexec/ibus-engine-tux-im                # IBus launcher
 /usr/share/ibus/component/com.github.tux-im.TuxIM.xml
 /usr/share/dbus-1/services/com.github.tux-im.TuxIM.service
-/usr/share/applications/tux-im-setup.desktop
+/usr/share/applications/fan.tux.im.desktop
 /usr/share/tux-im/*.yaml                       # sample dicts
 ```

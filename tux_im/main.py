@@ -130,7 +130,7 @@ def main() -> int:
         log.warning("Failed to acquire bus name (result=%s). The engine may not be reachable.", result)
 
     # ---- tux-asr integration: session D-Bus v1 service ------------------
-    # Offers org.tuxdotfan.TuxIm.v1 (GetStatus / CommitText) so tux-asr can
+    # Offers fan.tux.im.v1 (GetStatus / CommitText) so tux-asr can
     # commit recognised text through this engine instead of simulating a
     # paste.  Entirely optional: if it cannot start, typing still works and
     # tux-asr falls back to its own injection path.
@@ -141,7 +141,7 @@ def main() -> int:
         dbus_service = DbusService(ipc_service)
         dbus_service.start()
         engine_module._ipc_service = ipc_service
-        log.info("tux-asr IPC service started (org.tuxdotfan.TuxIm.v1)")
+        log.info("tux-asr IPC service started (fan.tux.im.v1)")
     except Exception:
         log.exception("Could not start the tux-asr IPC D-Bus service (continuing without it)")
 

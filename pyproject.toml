@@ -66,7 +66,7 @@ tux_im = ["py.typed"]
 "share/ibus/component" = ["setup/com.github.tux-im.TuxIM.xml"]
 "share/dbus-1/services" = ["setup/com.github.tux-im.TuxIM.service"]
 "libexec" = ["setup/ibus-engine-tux-im"]
-"share/applications" = ["setup/tux-im-setup.desktop"]
+"share/applications" = ["setup/fan.tux.im.desktop"]
 "share/tux-im" = ["data/*.yaml"]
 
 [tool.ruff]

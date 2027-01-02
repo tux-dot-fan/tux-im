@@ -1,11 +1,11 @@
 """Unit tests for the tux-asr × tux-im D-Bus service (protocol v1).
 
-The protocol asks that tux-im expose ``org.tuxdotfan.TuxIm.v1`` with
+The protocol asks that tux-im expose ``fan.tux.im.v1`` with
 ``GetStatus() -> a{sv}`` and ``CommitText(s) -> b``, driven by the IBus
 lifecycle hooks.  These tests cover the service's state machine and the
 commit path with a mock client — no running IBus daemon or session bus is
 required.  The D-Bus plumbing itself is exercised separately by
-`gdbus call --session --dest org.tuxdotfan.TuxIm ...`.
+`gdbus call --session --dest fan.tux.im ...`.
 """
 
 from __future__ import annotations
@@ -48,9 +48,9 @@ class _MockClient:
 def test_protocol_constants_are_stable() -> None:
     """These names/versions are the contract with tux-asr — changing them
     breaks the other project, so pin them."""
-    assert TUXIM_BUS_NAME == "org.tuxdotfan.TuxIm"
-    assert TUXIM_OBJECT_PATH == "/org/tuxdotfan/TuxIm"
-    assert TUXIM_IFACE == "org.tuxdotfan.TuxIm.v1"
+    assert TUXIM_BUS_NAME == "fan.tux.im"
+    assert TUXIM_OBJECT_PATH == "/fan/tux/im"
+    assert TUXIM_IFACE == "fan.tux.im.v1"
     assert TUXIM_API_VERSION == 1
 
 

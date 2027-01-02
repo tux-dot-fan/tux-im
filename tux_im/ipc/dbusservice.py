@@ -9,11 +9,11 @@ The two projects stay independent.  Nothing here imports, reads or starts
 anything belonging to tux-asr; tux-im simply offers a small versioned D-Bus
 interface that is inert when nobody calls it.
 
-Wire surface (see the protocol document for the full contract)::
+Wire surface (reverse-DNS namespace ``fan.tux.*``, see the protocol document)::
 
-    bus name    org.tuxdotfan.TuxIm          (session bus)
-    object      /org/tuxdotfan/TuxIm
-    interface   org.tuxdotfan.TuxIm.v1
+    bus name    fan.tux.im                  (session bus)
+    object      /fan/tux/im
+    interface   fan.tux.im.v1
     methods     GetStatus() -> a{sv}
                 CommitText(s) -> b
 
@@ -45,11 +45,11 @@ if TYPE_CHECKING:
 log = logging.getLogger(__name__)
 
 #: Well-known session-bus name tux-im answers on.
-TUXIM_BUS_NAME = "org.tuxdotfan.TuxIm"
+TUXIM_BUS_NAME = "fan.tux.im"
 #: Object path the v1 interface is exported at.
-TUXIM_OBJECT_PATH = "/org/tuxdotfan/TuxIm"
+TUXIM_OBJECT_PATH = "/fan/tux/im"
 #: Versioned interface name.  Breakages go to ``.v2``; ``.v1`` only grows.
-TUXIM_IFACE = "org.tuxdotfan.TuxIm.v1"
+TUXIM_IFACE = "fan.tux.im.v1"
 #: Protocol version reported in :meth:`TuxImService.get_status`.
 TUXIM_API_VERSION = 1
 
@@ -59,7 +59,7 @@ ENGINE_NAME = "tux-im"
 CAPABILITIES: tuple[str, ...] = ()
 
 INTROSPECTION_XML = """<node>
-  <interface name="org.tuxdotfan.TuxIm.v1">
+  <interface name="fan.tux.im.v1">
     <method name="GetStatus">
       <arg name="status" type="a{sv}" direction="out"/>
     </method>
@@ -84,7 +84,7 @@ class CommitClient(Protocol):
 
 
 class TuxImService:
-    """State behind ``org.tuxdotfan.TuxIm.v1`` plus the commit it performs.
+    """State behind ``fan.tux.im.v1`` plus the commit it performs.
 
     The IBus lifecycle hooks drive it: :meth:`enable` from ``do_enable``,
     :meth:`disable` from ``do_disable``, :meth:`set_focus` from

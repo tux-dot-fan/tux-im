@@ -8,3 +8,4 @@ Icon=input-keyboard
 Terminal=false
 Categories=Settings;Keyboard;
 StartupNotify=true
+StartupWMClass=fan.tux.im
